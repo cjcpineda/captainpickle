@@ -14,7 +14,7 @@ export default function LoginPage() {
         <p>Captains only. Sign in to see your schedule and talk lineups with your AI strategist.</p>
         {error && <p className="error">{error}</p>}
         <div className="field">
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">Captain's Email</label>
           <input id="email" name="email" type="email" autoComplete="email" required />
         </div>
         <div className="field">
