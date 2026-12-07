@@ -10,7 +10,7 @@
  */
 import { getMeta, setMeta } from "./db.ts";
 import { leagueToday } from "./deadline.ts";
-import { savePlayerSeasons } from "./history.ts";
+import { savedHistoryDivisions, savePlayerSeasons } from "./history.ts";
 import {
   deleteManualCopies,
   importedCplIds,
@@ -250,14 +250,19 @@ export async function divisions(): Promise<Division[]> {
 }
 
 /**
- * Saves every player's record in every division of the regions our teams play in, so their history
- * survives after CPL moves on to the next season. Rows are kept per season; nothing is ever deleted.
+ * Saves past seasons' records (every player, every division in our teams' regions), so the Scouting page
+ * can show where opponents played before. A past season never changes, so each division is saved once.
+ * Division downloads are large (up to ~700 KB), so a sync saves a few at a time; returns how many are left.
  */
-export async function syncPlayerHistory(teamDivisionIds: string[]) {
+export async function syncPlayerHistory(teamDivisionIds: string[]): Promise<number> {
   const all = await divisions();
-  const locations = new Set(all.filter((d) => teamDivisionIds.includes(d.id)).map((d) => d.location));
+  const ours = all.filter((d) => teamDivisionIds.includes(d.id));
+  const locations = new Set(ours.map((d) => d.location));
+  const currentSeasons = new Set(ours.map((d) => d.season)); // still being played: not history yet
+  const saved = await savedHistoryDivisions();
+  const todo = all.filter((d) => locations.has(d.location) && !currentSeasons.has(d.season) && !saved.has(d.id));
 
-  for (const division of all.filter((d) => locations.has(d.location))) {
+  for (const division of todo.slice(0, HISTORY_PER_SYNC)) {
     const players = await get<CplPlayer[]>(division.league, `/divisions/${division.id}/players`);
     await savePlayerSeasons(
       players.map((p) => ({
@@ -273,9 +278,11 @@ export async function syncPlayerHistory(teamDivisionIds: string[]) {
         losses: p.losses,
       })),
     );
-    await new Promise((r) => setTimeout(r, PAUSE_MS));
   }
+  return Math.max(0, todo.length - HISTORY_PER_SYNC);
 }
+
+const HISTORY_PER_SYNC = 2;
 
 /** Names of the teams playing in a division. */
 export async function divisionTeams({ id, league }: Division): Promise<string[]> {

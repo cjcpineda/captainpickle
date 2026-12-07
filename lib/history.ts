@@ -35,6 +35,12 @@ export async function savePlayerSeasons(rows: PlayerSeason[]) {
   }
 }
 
+/** Divisions whose players' records are already saved. */
+export async function savedHistoryDivisions(): Promise<Set<string>> {
+  const rows = await all<{ id: string }>("SELECT DISTINCT division_id AS id FROM player_seasons");
+  return new Set(rows.map((r) => r.id));
+}
+
 /** Past seasons for the given CPL players, leaving out the division they're playing in now. Newest first. */
 export async function playerHistory(cplPlayerIds: string[], currentDivisionId: string): Promise<PlayerSeason[]> {
   if (cplPlayerIds.length === 0) return [];

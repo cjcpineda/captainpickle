@@ -24,7 +24,11 @@ export async function syncNow(): Promise<string | null> {
   const captain = await requireCaptain();
   try {
     await syncFromCpl({ id: captain.teamId, name: captain.teamName, divisionId: captain.divisionId, division: captain.division });
-    await syncPlayerHistory([captain.divisionId]);
+    const left = await syncPlayerHistory([captain.divisionId]);
+    if (left > 0) {
+      revalidatePath("/", "layout");
+      return `Synced. Player history: ${left} more CPL division${left === 1 ? "" : "s"} to load — press Sync now again.`;
+    }
   } catch (err) {
     console.error("CPL sync failed:", err);
     return "Couldn't reach CPL. Try again in a minute.";
