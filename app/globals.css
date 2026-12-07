@@ -435,3 +435,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 .player-detail { padding: 4px 0 8px; }
 .player-detail h3 { font-size: 14px; color: var(--ink-soft); padding: 12px 16px 4px; }
 .game-row { grid-template-columns: 76px 1fr auto; }
+
+/* ---------- Next match lineup ---------- */
+
+.lineup-summary { grid-template-columns: 1fr auto; }
+.rosters { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 12px 16px; }
+.rosters h3 { font-size: 14px; color: var(--ink-soft); margin-bottom: 6px; }
+.roster-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.roster-list .sub { display: inline-block; width: 30px; }

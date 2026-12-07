@@ -11,6 +11,7 @@
 import { getMeta, setMeta } from "./db.ts";
 import { leagueToday } from "./deadline.ts";
 import { savedHistoryDivisions, savePlayerSeasons } from "./history.ts";
+import { saveNextLineup, toNextLineup } from "./lineup.ts";
 import {
   deleteManualCopies,
   importedCplIds,
@@ -31,7 +32,7 @@ const API: Record<League, string> = {
 };
 const PAUSE_MS = 300; // between match downloads, to go easy on the league's server
 
-type Matchup = {
+export type Matchup = {
   matchupId: string;
   scheduledTime: string; // local league time, e.g. 2026-10-29T19:30:00
   homeName: string;
@@ -40,13 +41,22 @@ type Matchup = {
   address: string | null;
 };
 
-type MatchupDetail = {
-  matchupPlayerStats: { playerId: string; firstName: string; lastName: string; gender: string; teamId: string }[];
+export type MatchupDetail = {
+  matchupPlayerStats: {
+    playerId: string;
+    firstName: string;
+    lastName: string;
+    gender: string;
+    teamId: string;
+    ranking: number | null;
+    isCaptain: boolean;
+  }[];
   matchup: { homeTeamId: string; awayTeamId: string };
   lineups: {
     lineups: {
       gameNumber: number;
-      homePlayerId1: string;
+      matchType: string; // "mixed", "female" or "male"
+      homePlayerId1: string; // the ids are empty until that team posts its lineup
       homePlayerId2: string;
       awayPlayerId1: string;
       awayPlayerId2: string;
@@ -109,6 +119,13 @@ export async function syncFromCpl(ourTeam: Team): Promise<SyncResult> {
       location: m.address,
     }));
   await replaceUpcomingFixtures({ ...ourTeam, division }, today, upcoming);
+
+  // The next match's rosters and lineups, as posted on CPL so far.
+  const next = ours
+    .filter((m) => !m.endResult && m.scheduledTime.slice(0, 10) >= today)
+    .sort((a, b) => a.scheduledTime.localeCompare(b.scheduledTime))[0];
+  const nextDetail = next && (await get<MatchupDetail>(league, `/divisions/${divisionId}/matchups/${next.matchupId}`));
+  await saveNextLineup(ourTeam.id, next && nextDetail ? toNextLineup(next, nextDetail, team) : null);
 
   // Every player in the division: ours for the records table, everyone's to rate the opponents we faced.
   const everyone: DivisionPlayerRecord[] = (await get<CplPlayer[]>(league, `/divisions/${divisionId}/players`)).map((p) => ({

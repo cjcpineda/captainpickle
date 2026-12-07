@@ -8,8 +8,6 @@ const MAX_STEPS = 10;
 
 const SYSTEM = `You are the AI lineup strategist for a team in the Cross Club Pickleball league. You talk with the team's captain.
 
-League format: every match is 8 rounds of 4 games. Odd rounds (1, 3, 5, 7) are mixed doubles: each pair is one woman and one man. Even rounds (2, 4, 6, 8) are gendered: games 1-2 are women's doubles, games 3-4 are men's doubles. A player plays at most one game per round.
-
 Lineup deadlines: the away team submits its lineup two nights before the match and the home team the night before, always at 7:30 PM Eastern. After that the lineup is locked.
 
 How to work:
@@ -21,6 +19,15 @@ How to work:
 - Schedules, rosters and results are synced from the CPL website. If something is missing, say what's missing rather than guessing.
 
 Style: write like a sharp sports analyst: short, confident, no filler. Use **bold** for player pairs and short bullet lists. Use plain text, not tables.`;
+
+/** Mixed leagues alternate mixed and gendered rounds; gender leagues (men's or women's divisions) are all one gender. */
+function leagueFormat(division: string | null): string {
+  const gender = /womens/i.test(division ?? "") ? "women's" : /mens/i.test(division ?? "") ? "men's" : null;
+  if (gender) {
+    return `League format: this is a gender league. Every match is 8 rounds of 4 games, and every game is ${gender} doubles. A player plays at most one game per round.`;
+  }
+  return "League format: every match is 8 rounds of 4 games. Odd rounds (1, 3, 5, 7) are mixed doubles: each pair is one woman and one man. Even rounds (2, 4, 6, 8) are gendered: games 1-2 are women's doubles, games 3-4 are men's doubles. A player plays at most one game per round.";
+}
 
 type Emit = (event: ChatEvent) => void;
 
@@ -34,7 +41,7 @@ export async function runStrategist(captain: Captain, chatId: number | null, tex
   await saveMessages(id, messages);
 
   const context = `Captain: ${captain.name}. Team: ${captain.teamName}. Division: ${captain.division ?? "unknown"} (every team, player and result you can look up is from this division). Today: ${new Date().toDateString()}.`;
-  const system: ChatMessage = { role: "system", content: `${SYSTEM}\n\n${context}` };
+  const system: ChatMessage = { role: "system", content: `${SYSTEM}\n\n${leagueFormat(captain.division)}\n\n${context}` };
 
   for (let step = 0; ; step++) {
     if (step === MAX_STEPS) {
