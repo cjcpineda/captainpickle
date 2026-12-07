@@ -2,18 +2,23 @@ import Link from "next/link";
 import { requireCaptain } from "@/lib/auth.ts";
 import { lastSyncedAt } from "@/lib/cpl.ts";
 import { SyncButton } from "@/components/SyncButton.tsx";
+import { NextLineup } from "@/components/NextLineup.tsx";
+import { nextLineup } from "@/lib/lineup.ts";
 import { clockTime, longDate, monthDay, timeAgo, weekday } from "@/lib/dates.ts";
 import { leagueToday, lineupDeadline } from "@/lib/deadline.ts";
 import { matchGames, results, upcomingFixtures, type Fixture, type Result } from "@/lib/repo.ts";
 
 export default async function SchedulePage() {
   const captain = await requireCaptain();
-  const [upcoming, played, synced] = await Promise.all([
+  const [upcoming, played, synced, lineup] = await Promise.all([
     upcomingFixtures(captain.teamId, leagueToday()),
     results(captain.teamId),
     lastSyncedAt(),
+    nextLineup(captain.teamId),
   ]);
   const [next] = upcoming;
+  // Only show the saved lineup if it's for the match that's actually next.
+  const nextMatchLineup = lineup && next && lineup.playOn === next.playOn && lineup.opponent === next.opponent ? lineup : null;
 
   return (
     <>
@@ -32,6 +37,8 @@ export default async function SchedulePage() {
 
       <div className="grid">
         <div className="stack">
+          {nextMatchLineup && <NextLineup lineup={nextMatchLineup} team={captain.teamName} />}
+
           <section className="card">
             <div className="card-head">
               <h2>Upcoming</h2>
