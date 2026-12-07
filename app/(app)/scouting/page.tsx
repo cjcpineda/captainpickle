@@ -3,8 +3,8 @@ import { requireCaptain } from "@/lib/auth.ts";
 import { leagueToday } from "@/lib/deadline.ts";
 import { longDate, monthDay } from "@/lib/dates.ts";
 import { getTeam, results, upcomingFixtures, type Result } from "@/lib/repo.ts";
-import { divisionPlayerRecords } from "@/lib/cpl.ts";
-import { playerHistory } from "@/lib/history.ts";
+import { divisionPlayerRecords, type DivisionPlayerRecord } from "@/lib/cpl.ts";
+import { playerHistory, type PlayerSeason } from "@/lib/history.ts";
 import { PlayerHistory } from "@/components/PlayerHistory.tsx";
 import { scoutingReport, type Format, type ScoutingReport, type ScoutedPair, type ScoutedPlayer } from "@/lib/scouting.ts";
 
@@ -47,14 +47,12 @@ export default async function ScoutingPage({ searchParams }: { searchParams: Pro
         </Link>
       </div>
 
-      {report.gamesOnFile === 0 ? (
+      {report.gamesOnFile === 0 && (
         <p className="notice">
-          We don&apos;t have any {report.team} games on file yet. Their roster, likely pairs and strongest players will
-          fill in once their CPL match history is synced.
+          No {report.team} games this season yet. Strongest players are ranked by their past CPL seasons until they play.
         </p>
-      ) : (
-        <Report report={report} played={played} />
       )}
+      <Report report={withPastSeasons(report, roster, history)} played={played} />
 
       <PlayerHistory roster={roster} history={history} />
     </>
@@ -68,7 +66,7 @@ function Report({ report, played }: { report: ScoutingReport; played: Result[] }
         <section className="card">
           <div className="card-head">
             <h2>Strongest players</h2>
-            <span className="sub">By win rate</span>
+            <span className="sub">{report.gamesOnFile === 0 ? "By past seasons' win rate" : "By win rate"}</span>
           </div>
           {report.strongest.length === 0 ? (
             <p className="empty">Not enough games yet.</p>
@@ -125,6 +123,29 @@ function Report({ report, played }: { report: ScoutingReport; played: Result[] }
     </div>
   );
 }
+
+/**
+ * At the start of a season an opponent has no games on file. Fill the roster from CPL's list and rank
+ * the strongest players by their past seasons' records, so the page keeps its shape.
+ */
+function withPastSeasons(report: ScoutingReport, roster: DivisionPlayerRecord[], history: PlayerSeason[]): ScoutingReport {
+  if (report.gamesOnFile > 0) return report;
+
+  const past = roster.map((p): ScoutedPlayer => {
+    const seasons = history.filter((s) => s.cplPlayerId === p.id);
+    const wins = seasons.reduce((n, s) => n + s.wins, 0);
+    const games = wins + seasons.reduce((n, s) => n + s.losses, 0);
+    return { name: p.name, gender: p.gender, games, wins, pointDiff: 0 };
+  });
+  const strongest = past
+    .filter((p) => p.games >= MIN_PAST_GAMES)
+    .sort((a, b) => b.wins / b.games - a.wins / a.games || b.games - a.games)
+    .slice(0, 4);
+
+  return { ...report, roster: report.roster.length > 0 ? report.roster : past, strongest };
+}
+
+const MIN_PAST_GAMES = 4; // fewer past games than this says too little to rank on
 
 function TeamRecord({ played }: { played: Result[] }) {
   const won = played.filter((r) => r.gamesWon > r.gamesLost).length;
@@ -186,7 +207,7 @@ function Record({ wins, games, pointDiff }: { wins: number; games: number; point
   return (
     <span className="record">
       {wins}–{games - wins}
-      <span className="sub">{pointDiff > 0 ? `+${pointDiff}` : pointDiff} pts</span>
+      {pointDiff !== 0 && <span className="sub">{pointDiff > 0 ? `+${pointDiff}` : pointDiff} pts</span>}
     </span>
   );
 }
