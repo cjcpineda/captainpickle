@@ -87,6 +87,7 @@ h1, h2, h3 {
 
 .who { font-size: 13px; color: #aab1bc; display: flex; align-items: center; gap: 12px; }
 .who .division { font-size: inherit; color: #7f8794; }
+.who .captain-name { color: var(--bar-ink); font-weight: 600; }
 
 .who button {
   background: none;
@@ -415,3 +416,11 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 .sync { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
 .sync .error { margin: 6px 0 0; }
 .button.small { padding: 6px 12px; font-size: 13px; }
+
+/* ---------- Player history (scouting) ---------- */
+
+.history { margin-top: 16px; }
+.history-row { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 12px; align-items: start; }
+.history-seasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.history-seasons li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.history-seasons .record { margin-left: auto; }
