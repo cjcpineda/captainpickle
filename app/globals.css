@@ -424,3 +424,14 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 .history-seasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
 .history-seasons li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .history-seasons .record { margin-left: auto; }
+
+/* ---------- Practice: expandable players ---------- */
+
+.player-row { grid-template-columns: 32px 1fr auto; }
+.player-stats { display: flex; gap: 16px; }
+.stat { display: grid; justify-items: end; line-height: 1.1; }
+.stat b { font-family: var(--display); font-size: 17px; }
+.stat small { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.player-detail { padding: 4px 0 8px; }
+.player-detail h3 { font-size: 14px; color: var(--ink-soft); padding: 12px 16px 4px; }
+.game-row { grid-template-columns: 76px 1fr auto; }
