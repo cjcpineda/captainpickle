@@ -15,7 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <NavLinks />
           <form action={logout} className="who">
             <span>
-              {captain.teamName}
+              <b className="captain-name">{captain.name}</b> · {captain.teamName}
               {captain.division && <small className="division"> · {captain.division}</small>}
             </span>
             <button type="submit">Sign out</button>

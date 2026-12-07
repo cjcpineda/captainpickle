@@ -3,6 +3,9 @@ import { requireCaptain } from "@/lib/auth.ts";
 import { leagueToday } from "@/lib/deadline.ts";
 import { longDate, monthDay } from "@/lib/dates.ts";
 import { getTeam, results, upcomingFixtures, type Result } from "@/lib/repo.ts";
+import { divisionPlayerRecords } from "@/lib/cpl.ts";
+import { playerHistory } from "@/lib/history.ts";
+import { PlayerHistory } from "@/components/PlayerHistory.tsx";
 import { scoutingReport, type Format, type ScoutingReport, type ScoutedPair, type ScoutedPlayer } from "@/lib/scouting.ts";
 
 const FORMAT_LABEL: Record<Format, string> = { mixed: "Mixed", womens: "Women's", mens: "Men's" };
@@ -19,7 +22,14 @@ export default async function ScoutingPage({ searchParams }: { searchParams: Pro
     return <p className="empty card">No upcoming opponent to scout.</p>;
   }
 
-  const [report, played] = await Promise.all([scoutingReport(opponentId), results(opponentId)]);
+  const [report, played, division] = await Promise.all([
+    scoutingReport(opponentId),
+    results(opponentId),
+    divisionPlayerRecords(captain.divisionId),
+  ]);
+  // The opponent's roster this season (from CPL), and where each player has played before.
+  const roster = division.filter((p) => p.team.toLowerCase() === report.team.toLowerCase());
+  const history = await playerHistory(roster.map((p) => p.id).filter(Boolean), captain.divisionId);
   const ask = `Give me recommended counter-pairings for all eight rounds against ${report.team}, based on their likely pairs and strongest players.`;
 
   return (
@@ -45,6 +55,8 @@ export default async function ScoutingPage({ searchParams }: { searchParams: Pro
       ) : (
         <Report report={report} played={played} />
       )}
+
+      <PlayerHistory roster={roster} history={history} />
     </>
   );
 }

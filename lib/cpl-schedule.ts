@@ -1,6 +1,6 @@
 /** Keeps the database in step with CPL. Runs from the Cloudflare Cron Trigger in custom-worker.ts. */
 import { all } from "./db.ts";
-import { syncFromCpl } from "./cpl.ts";
+import { syncFromCpl, syncPlayerHistory } from "./cpl.ts";
 import type { Team } from "./repo.ts";
 
 /**
@@ -21,5 +21,12 @@ export async function syncAllTeams() {
     } catch (err) {
       console.error(`CPL sync failed for ${team.name} (${team.division ?? team.divisionId}):`, err);
     }
+  }
+
+  // Every player's record this season, kept as history for the scouting page.
+  try {
+    await syncPlayerHistory(teams.map((t) => t.divisionId));
+  } catch (err) {
+    console.error("CPL player history sync failed:", err);
   }
 }
