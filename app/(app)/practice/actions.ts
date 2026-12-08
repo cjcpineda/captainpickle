@@ -12,6 +12,7 @@ import {
   readPracticeFile,
   savePractice,
 } from "@/lib/practice.ts";
+import { cplPlayerRecords } from "@/lib/cpl.ts";
 import { deletePracticeSession, teamPlayers } from "@/lib/repo.ts";
 
 export type Preview = { fileName: string; games: PracticeGame[]; newPlayers: string[] };
@@ -23,7 +24,12 @@ export async function previewPractice(form: FormData): Promise<Preview | { error
   if (!(file instanceof File) || file.size === 0) return { error: "Choose a file to upload." };
   if (file.size > MAX_UPLOAD_BYTES) return { error: "That file is over 10 MB." };
 
-  const roster = (await teamPlayers(captain.teamId)).map((p) => p.name);
+  // The CPL roster (full names) comes first, so a name that matches it isn't matched to a
+  // first-name-only player left by an earlier upload.
+  const [records, onFile] = await Promise.all([cplPlayerRecords(captain.teamId), teamPlayers(captain.teamId)]);
+  const cplRoster = records.map((r) => r.name);
+  const known = new Set(cplRoster.map((n) => n.toLowerCase()));
+  const roster = [...cplRoster, ...onFile.map((p) => p.name).filter((n) => !known.has(n.toLowerCase()))];
   let games: PracticeGame[];
   try {
     games = await readPracticeFile({ name: file.name, type: file.type, bytes: Buffer.from(await file.arrayBuffer()) }, roster);
@@ -34,7 +40,8 @@ export async function previewPractice(form: FormData): Promise<Preview | { error
 
   const newPlayers = new Set<string>();
   const resolve = (name: string) => {
-    const match = matchToRoster(name, roster);
+    const cpl = matchToRoster(name, cplRoster);
+    const match = cpl.known ? cpl : matchToRoster(name, roster);
     if (!match.known) newPlayers.add(match.name);
     return match.name;
   };
