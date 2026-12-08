@@ -6,7 +6,7 @@ import { pairRecords } from "@/lib/scouting.ts";
 import { sessionsWithFiles } from "@/lib/uploads.ts";
 import { PracticeUpload } from "@/components/PracticeUpload.tsx";
 import { PlayerRow, type PlayerSummary } from "@/components/practice/PlayerRow.tsx";
-import { deletePractice } from "./actions.ts";
+import { DeleteSessionButton } from "@/components/practice/DeleteSessionButton.tsx";
 
 export default async function PracticePage() {
   const captain = await requireCaptain();
@@ -77,11 +77,7 @@ export default async function PracticePage() {
                       )}
                     </div>
                   </div>
-                  <form action={deletePractice.bind(null, s.matchId)}>
-                    <button className="icon-button" aria-label={`Delete practice from ${monthDay(s.playedOn)}`}>
-                      ×
-                    </button>
-                  </form>
+                  <DeleteSessionButton matchId={s.matchId} label={monthDay(s.playedOn)} games={s.games} hasFile={withFile.has(s.matchId)} />
                 </li>
               ))}
             </ul>
