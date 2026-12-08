@@ -15,6 +15,7 @@ import { saveNextLineup, toNextLineup } from "./lineup.ts";
 import {
   deleteManualCopies,
   importedCplIds,
+  fillPlayerGenders,
   insertMatch,
   removeOrphanPlayers,
   replaceUpcomingFixtures,
@@ -141,6 +142,7 @@ export async function syncFromCpl(ourTeam: Team): Promise<SyncResult> {
   await setMeta(playerRecordsKey(ourTeam.id), JSON.stringify(records));
   await setMeta(divisionRecordsKey(divisionId), JSON.stringify(everyone));
   await removeOrphanPlayers(ourTeam.id);
+  await fillPlayerGenders(ourTeam.id, records);
 
   const scouted = new Set([team, ...upcoming.map((f) => f.opponent)]);
   const known = await importedCplIds();

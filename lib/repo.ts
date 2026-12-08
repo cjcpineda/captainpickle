@@ -320,6 +320,17 @@ export async function deletePracticeSession(teamId: number, matchId: number) {
   await removeOrphanPlayers(teamId);
 }
 
+/** Fills in genders from the CPL roster for players saved without one (e.g. from practice uploads). */
+export async function fillPlayerGenders(teamId: number, roster: { name: string; gender: Gender | null }[]) {
+  for (const p of roster) {
+    if (!p.gender) continue;
+    await run(
+      "UPDATE players SET gender = ? WHERE team_id = ? AND lower(name) = lower(?) AND gender IS NULL",
+      p.gender, teamId, p.name,
+    );
+  }
+}
+
 /** Deletes a team's players who aren't in any game (left behind by deleted practice uploads). */
 export async function removeOrphanPlayers(teamId: number) {
   await run(
