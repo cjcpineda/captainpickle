@@ -317,6 +317,11 @@ export async function deletePracticeSession(teamId: number, matchId: number) {
     matchId, teamId,
   );
   // Players who only appeared in that practice would otherwise linger on the roster with no games.
+  await removeOrphanPlayers(teamId);
+}
+
+/** Deletes a team's players who aren't in any game (left behind by deleted practice uploads). */
+export async function removeOrphanPlayers(teamId: number) {
   await run(
     `DELETE FROM players WHERE team_id = ? AND id NOT IN (
        SELECT a1 FROM games UNION SELECT a2 FROM games UNION SELECT b1 FROM games UNION SELECT b2 FROM games)`,
