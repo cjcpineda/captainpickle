@@ -3,6 +3,8 @@ import type { PlayerGame } from "@/lib/repo.ts";
 import type { PairRecord, WinLoss } from "@/lib/scouting.ts";
 import type { Gender } from "@/lib/rules.ts";
 
+const FORMAT_LABEL = { mixed: "Mixed", womens: "Women's", mens: "Men's" } as const;
+
 /** Everything we know about one of our players, for the Practice page. */
 export type PlayerSummary = {
   name: string;
@@ -55,6 +57,7 @@ export function PlayerRow({ player, rank }: { player: PlayerSummary; rank: numbe
                 {player.pairs.map((p) => (
                   <tr key={p.players.join()}>
                     <td>
+                      <span className="tag">{p.format ? FORMAT_LABEL[p.format] : "?"}</span>{" "}
                       <b>{p.players.find((n) => n !== player.name) ?? p.players[1]}</b>
                     </td>
                     <td>{record(p.league)}</td>
