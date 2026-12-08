@@ -8,6 +8,7 @@ import { z } from "zod";
 import { parseCsv } from "./csv.ts";
 import { chat, toText, VISION_MODEL, type ChatMessage } from "./ai.ts";
 import { insertMatch } from "./repo.ts";
+import type { Gender } from "./rules.ts";
 
 export const TEMPLATE_COLUMNS = ["date", "player_a1", "player_a2", "player_b1", "player_b2", "score_a", "score_b"];
 
@@ -126,7 +127,13 @@ export function matchToRoster(name: string, roster: string[]): { name: string; k
 }
 
 /** Saves practice games as one practice session per date. */
-export async function savePractice(team: { name: string; divisionId: string }, games: PracticeGame[], fallbackDate: string, fileName: string): Promise<number> {
+export async function savePractice(
+  team: { name: string; divisionId: string },
+  games: PracticeGame[],
+  fallbackDate: string,
+  fileName: string,
+  genders: Map<string, Gender> = new Map(),
+): Promise<number> {
   const byDate = Map.groupBy(games, (g) => g.playedOn ?? fallbackDate);
   for (const [playedOn, sessionGames] of byDate) {
     const names = new Set(sessionGames.flatMap((g) => [...g.a, ...g.b]));
@@ -137,7 +144,7 @@ export async function savePractice(team: { name: string; divisionId: string }, g
       home: team.name,
       away: team.name,
       source: `Practice upload: ${fileName}`,
-      players: [...names].map((name) => ({ name, team: team.name, gender: null })),
+      players: [...names].map((name) => ({ name, team: team.name, gender: genders.get(name.toLowerCase()) ?? null })),
       games: sessionGames.map((g) => ({ round: null, a: g.a, b: g.b, scoreA: g.scoreA, scoreB: g.scoreB })),
     });
   }

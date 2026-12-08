@@ -64,7 +64,11 @@ export async function savePracticeGames(input: z.infer<typeof SaveInput>): Promi
   const parsed = SaveInput.safeParse(input);
   if (!parsed.success) return { error: "Those games didn't look right. Try uploading again." };
   const { fileName, fallbackDate, games } = parsed.data;
-  const sessions = await savePractice({ name: captain.teamName, divisionId: captain.divisionId }, games, fallbackDate, fileName);
+  // Genders from the CPL roster, so practice pairs show as Women's / Mixed / Men's instead of "?".
+  const genders = new Map(
+    (await cplPlayerRecords(captain.teamId)).flatMap((r) => (r.gender ? [[r.name.toLowerCase(), r.gender] as const] : [])),
+  );
+  const sessions = await savePractice({ name: captain.teamName, divisionId: captain.divisionId }, games, fallbackDate, fileName, genders);
   revalidatePath("/practice");
   return { sessions };
 }
