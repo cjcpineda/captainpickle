@@ -16,6 +16,7 @@ import {
   deleteManualCopies,
   importedCplIds,
   insertMatch,
+  removeOrphanPlayers,
   replaceUpcomingFixtures,
   upsertTeam,
   type FixtureInput,
@@ -139,6 +140,7 @@ export async function syncFromCpl(ourTeam: Team): Promise<SyncResult> {
   const records: CplPlayerRecord[] = everyone.filter((p) => p.team === team).map(({ team, id, ...p }) => p);
   await setMeta(playerRecordsKey(ourTeam.id), JSON.stringify(records));
   await setMeta(divisionRecordsKey(divisionId), JSON.stringify(everyone));
+  await removeOrphanPlayers(ourTeam.id);
 
   const scouted = new Set([team, ...upcoming.map((f) => f.opponent)]);
   const known = await importedCplIds();

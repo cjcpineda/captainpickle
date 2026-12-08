@@ -116,6 +116,9 @@ async function playerSummaries(captain: { teamId: number; divisionId: string }):
     }),
   );
 
+  // Someone with no games and no CPL record is a leftover from a deleted upload: leave them off.
+  const listed = summaries.filter((p) => recordOf.has(key(p.name)) || p.games.length > 0);
+
   const rate = (p: PlayerSummary) => (p.wins + p.losses === 0 ? -1 : p.wins / (p.wins + p.losses));
-  return summaries.sort((a, b) => rate(b) - rate(a) || b.wins - a.wins || a.name.localeCompare(b.name));
+  return listed.sort((a, b) => rate(b) - rate(a) || b.wins - a.wins || a.name.localeCompare(b.name));
 }
