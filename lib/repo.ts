@@ -316,4 +316,10 @@ export async function deletePracticeSession(teamId: number, matchId: number) {
     "DELETE FROM matches WHERE id = ? AND kind = 'practice' AND home_id = ?",
     matchId, teamId,
   );
+  // Players who only appeared in that practice would otherwise linger on the roster with no games.
+  await run(
+    `DELETE FROM players WHERE team_id = ? AND id NOT IN (
+       SELECT a1 FROM games UNION SELECT a2 FROM games UNION SELECT b1 FROM games UNION SELECT b2 FROM games)`,
+    teamId,
+  );
 }
