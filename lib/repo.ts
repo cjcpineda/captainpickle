@@ -311,6 +311,11 @@ export async function practiceSessions(teamId: number): Promise<PracticeSession[
   );
 }
 
+/** Whether a match is one of this team's practice sessions. */
+export async function isTeamPractice(teamId: number, matchId: number): Promise<boolean> {
+  return !!(await get<{ id: number }>("SELECT id FROM matches WHERE id = ? AND kind = 'practice' AND home_id = ?", matchId, teamId));
+}
+
 export async function deletePracticeSession(teamId: number, matchId: number) {
   await run(
     "DELETE FROM matches WHERE id = ? AND kind = 'practice' AND home_id = ?",

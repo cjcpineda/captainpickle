@@ -3,6 +3,7 @@ import { monthDay, weekday } from "@/lib/dates.ts";
 import { leagueOpponents, playerGames, practiceSessions, teamPlayers } from "@/lib/repo.ts";
 import { cplPlayerRecords, divisionPlayerRecords, opponentStrength } from "@/lib/cpl.ts";
 import { pairRecords } from "@/lib/scouting.ts";
+import { sessionsWithFiles } from "@/lib/uploads.ts";
 import { PracticeUpload } from "@/components/PracticeUpload.tsx";
 import { PlayerRow, type PlayerSummary } from "@/components/practice/PlayerRow.tsx";
 import { deletePractice } from "./actions.ts";
@@ -10,6 +11,7 @@ import { deletePractice } from "./actions.ts";
 export default async function PracticePage() {
   const captain = await requireCaptain();
   const [sessions, players] = await Promise.all([practiceSessions(captain.teamId), playerSummaries(captain)]);
+  const withFile = await sessionsWithFiles(sessions.map((s) => s.matchId));
 
   return (
     <>
@@ -65,7 +67,15 @@ export default async function PracticePage() {
                   </div>
                   <div>
                     <div className="opponent">{s.games} games</div>
-                    <div className="sub">{s.source.replace(/^Practice upload: /, "")}</div>
+                    <div className="sub">
+                      {withFile.has(s.matchId) ? (
+                        <a href={`/practice/file/${s.matchId}`} target="_blank" rel="noreferrer">
+                          {s.source.replace(/^Practice upload: /, "")}
+                        </a>
+                      ) : (
+                        s.source.replace(/^Practice upload: /, "")
+                      )}
+                    </div>
                   </div>
                   <form action={deletePractice.bind(null, s.matchId)}>
                     <button className="icon-button" aria-label={`Delete practice from ${monthDay(s.playedOn)}`}>

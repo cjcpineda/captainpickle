@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { previewPractice, savePracticeGames, type Preview } from "@/app/(app)/practice/actions.ts";
 import { leagueToday } from "@/lib/deadline.ts";
 
 export function PracticeUpload() {
+  const router = useRouter();
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [file, setFile] = useState<File | null>(null);
   const [fallbackDate, setFallbackDate] = useState(() => leagueToday());
   const [message, setMessage] = useState<{ error?: string; ok?: string } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -14,8 +17,10 @@ export function PracticeUpload() {
     startTransition(async () => {
       setMessage(null);
       const result = await previewPractice(form);
-      if ("error" in result) setMessage({ error: result.error });
-      else setPreview(result);
+      if ("error" in result) return setMessage({ error: result.error });
+      const chosen = form.get("file");
+      setFile(chosen instanceof File ? chosen : null);
+      setPreview(result);
     });
 
   const save = () =>
@@ -23,8 +28,14 @@ export function PracticeUpload() {
       if (!preview) return;
       const result = await savePracticeGames({ fileName: preview.fileName, fallbackDate, games: preview.games });
       if ("error" in result) return setMessage({ error: result.error });
-      setMessage({ ok: `Saved ${preview.games.length} games from ${preview.fileName}.` });
+      // The games are saved; now keep the original file so it can be viewed from Sessions.
+      const kept = file ? await keepFile(file, result.matchIds) : true;
+      setMessage({
+        ok: `Saved ${preview.games.length} games from ${preview.fileName}.${kept ? "" : " The file itself couldn't be kept, so it won't open from Sessions."}`,
+      });
       setPreview(null);
+      setFile(null);
+      router.refresh();
     });
 
   if (preview) {
@@ -100,4 +111,16 @@ export function PracticeUpload() {
       </button>
     </form>
   );
+}
+
+/** Sends the original file to be stored with the sessions it created. */
+async function keepFile(file: File, matchIds: number[]): Promise<boolean> {
+  const form = new FormData();
+  form.set("file", file);
+  form.set("matchIds", JSON.stringify(matchIds));
+  try {
+    return (await fetch("/practice/file", { method: "POST", body: form })).ok;
+  } catch {
+    return false;
+  }
 }

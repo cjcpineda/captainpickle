@@ -43,7 +43,7 @@ npm run deploy
 npm run captain -- you@example.com "Your Name" "Your Team Name" <password> --division "NJ / PA 4.0" --remote
 ```
 
-First deploy on a new account: run `npx wrangler d1 create captainpickle` and paste the printed `database_id` into `wrangler.jsonc`. After changing bindings, run `npm run cf-typegen`.
+First deploy on a new account: run `npx wrangler d1 create captainpickle` and paste the printed `database_id` into `wrangler.jsonc`, and create the bucket for practice files with `npx wrangler r2 bucket create captainpickle-uploads`. After changing bindings, run `npm run cf-typegen`.
 
 ### Deploying from GitHub (Workers Builds)
 

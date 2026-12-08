@@ -31,6 +31,14 @@
 			"migrations_dir": "migrations"
 		}
 	],
+	// Original practice uploads, so captains can view them from Sessions (lib/uploads.ts).
+	// Create the bucket once before deploying: `npx wrangler r2 bucket create captainpickle-uploads`.
+	"r2_buckets": [
+		{
+			"binding": "UPLOADS",
+			"bucket_name": "captainpickle-uploads"
+		}
+	],
 	// Pull the CPL schedule and results every 6 hours.
 	"triggers": {
 		"crons": [

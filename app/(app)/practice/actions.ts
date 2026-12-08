@@ -14,6 +14,7 @@ import {
 } from "@/lib/practice.ts";
 import { cplPlayerRecords } from "@/lib/cpl.ts";
 import { deletePracticeSession, teamPlayers } from "@/lib/repo.ts";
+import { deletePracticeFile } from "@/lib/uploads.ts";
 
 export type Preview = { fileName: string; games: PracticeGame[]; newPlayers: string[] };
 
@@ -59,7 +60,7 @@ const SaveInput = z.object({
   games: z.array(PracticeGame).min(1).max(2000),
 });
 
-export async function savePracticeGames(input: z.infer<typeof SaveInput>): Promise<{ error: string } | { sessions: number }> {
+export async function savePracticeGames(input: z.infer<typeof SaveInput>): Promise<{ error: string } | { matchIds: number[] }> {
   const captain = await requireCaptain();
   const parsed = SaveInput.safeParse(input);
   if (!parsed.success) return { error: "Those games didn't look right. Try uploading again." };
@@ -68,13 +69,14 @@ export async function savePracticeGames(input: z.infer<typeof SaveInput>): Promi
   const genders = new Map(
     (await cplPlayerRecords(captain.teamId)).flatMap((r) => (r.gender ? [[r.name.toLowerCase(), r.gender] as const] : [])),
   );
-  const sessions = await savePractice({ name: captain.teamName, divisionId: captain.divisionId }, games, fallbackDate, fileName, genders);
+  const matchIds = await savePractice({ name: captain.teamName, divisionId: captain.divisionId }, games, fallbackDate, fileName, genders);
   revalidatePath("/practice");
-  return { sessions };
+  return { matchIds };
 }
 
 export async function deletePractice(matchId: number) {
   const captain = await requireCaptain();
   await deletePracticeSession(captain.teamId, matchId);
+  await deletePracticeFile(matchId).catch((err) => console.error("Couldn't delete the practice file", err));
   revalidatePath("/practice");
 }

@@ -126,18 +126,19 @@ export function matchToRoster(name: string, roster: string[]): { name: string; k
   return at === undefined ? { name: name.trim(), known: false } : { name: roster[at], known: true };
 }
 
-/** Saves practice games as one practice session per date. */
+/** Saves practice games as one practice session per date; returns the new sessions' match ids. */
 export async function savePractice(
   team: { name: string; divisionId: string },
   games: PracticeGame[],
   fallbackDate: string,
   fileName: string,
   genders: Map<string, Gender> = new Map(),
-): Promise<number> {
+): Promise<number[]> {
   const byDate = Map.groupBy(games, (g) => g.playedOn ?? fallbackDate);
+  const ids: number[] = [];
   for (const [playedOn, sessionGames] of byDate) {
     const names = new Set(sessionGames.flatMap((g) => [...g.a, ...g.b]));
-    await insertMatch({
+    const id = await insertMatch({
       kind: "practice",
       divisionId: team.divisionId,
       playedOn,
@@ -147,8 +148,9 @@ export async function savePractice(
       players: [...names].map((name) => ({ name, team: team.name, gender: genders.get(name.toLowerCase()) ?? null })),
       games: sessionGames.map((g) => ({ round: null, a: g.a, b: g.b, scoreA: g.scoreA, scoreB: g.scoreB })),
     });
+    ids.push(id);
   }
-  return byDate.size;
+  return ids;
 }
 
 /** The model's JSON answer; some models return it parsed, some wrap it in a ``` fence. */
