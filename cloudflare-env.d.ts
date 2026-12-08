@@ -4,6 +4,7 @@
 interface __BaseEnv_CloudflareEnv {
 	DB: D1Database;
 	AI: Ai;
+	UPLOADS: R2Bucket;
 	ASSETS: Fetcher;
 	WORKER_SELF_REFERENCE: Service<typeof import("./custom-worker").default>;
 }
