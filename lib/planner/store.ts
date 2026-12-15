@@ -25,14 +25,17 @@ export async function savePlan(teamId: number, date: string, plan: Plan) {
   await setMeta(key(teamId, date), JSON.stringify(plan));
 }
 
-/** The CPL roster, plus anyone from practice uploads or this plan, who can play in this division. */
+/**
+ * The team's CPL roster. Practice uploads can include guests, so their names are only used before the first CPL sync.
+ * Anyone already in this plan stays listed, even if they have since left the roster.
+ */
 export async function planRoster(teamId: number, division: string | null, plan: Plan): Promise<PlanPlayer[]> {
   const [records, onFile] = await Promise.all([cplPlayerRecords(teamId), teamPlayers(teamId)]);
   const planned = plan.playing.map((name) => ({ name, gender: null }));
 
-  // First one wins, so CPL's spelling and gender are kept over the others.
+  // First one wins, so the roster's spelling and gender are kept.
   const players = new Map<string, PlanPlayer>();
-  for (const { name, gender } of [...records, ...onFile, ...planned]) {
+  for (const { name, gender } of [...(records.length > 0 ? records : onFile), ...planned]) {
     const id = name.toLowerCase();
     if (!players.has(id)) players.set(id, { name, gender });
   }
