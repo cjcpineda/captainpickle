@@ -4,7 +4,7 @@ import { leagueOpponents, playerGames, practiceSessions, teamPlayers } from "@/l
 import { cplPlayerRecords, divisionPlayerRecords, opponentStrength } from "@/lib/cpl.ts";
 import { pairRecords } from "@/lib/scouting.ts";
 import { sessionsWithFiles } from "@/lib/uploads.ts";
-import { PracticeUpload } from "@/components/PracticeUpload.tsx";
+import { PracticeUpload } from "@/components/practice/PracticeUpload.tsx";
 import { PlayerRow, type PlayerSummary } from "@/components/practice/PlayerRow.tsx";
 import { DeleteSessionButton } from "@/components/practice/DeleteSessionButton.tsx";
 

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { requireCaptain } from "@/lib/auth.ts";
 import { lastSyncedAt } from "@/lib/cpl.ts";
-import { SyncButton } from "@/components/SyncButton.tsx";
-import { NextLineup } from "@/components/NextLineup.tsx";
+import { SyncButton } from "@/components/schedule/SyncButton.tsx";
+import { NextLineup } from "@/components/schedule/NextLineup.tsx";
 import { nextLineup } from "@/lib/lineup.ts";
 import { clockTime, longDate, monthDay, timeAgo, weekday } from "@/lib/dates.ts";
 import { leagueToday, lineupDeadline } from "@/lib/deadline.ts";

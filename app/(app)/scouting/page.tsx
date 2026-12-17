@@ -5,7 +5,7 @@ import { longDate, monthDay } from "@/lib/dates.ts";
 import { getTeam, results, upcomingFixtures, type Result } from "@/lib/repo.ts";
 import { divisionPlayerRecords, type DivisionPlayerRecord } from "@/lib/cpl.ts";
 import { playerHistory, type PlayerSeason } from "@/lib/history.ts";
-import { PlayerHistory } from "@/components/PlayerHistory.tsx";
+import { PlayerHistory } from "@/components/scouting/PlayerHistory.tsx";
 import { scoutingReport, type Format, type ScoutingReport, type ScoutedPair, type ScoutedPlayer } from "@/lib/scouting.ts";
 
 const FORMAT_LABEL: Record<Format, string> = { mixed: "Mixed", womens: "Women's", mens: "Men's" };
