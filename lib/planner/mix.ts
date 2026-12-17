@@ -13,8 +13,8 @@ export function mixPairs(plan: Plan, playing: PlanPlayer[], formats: Format[][])
 function randomMix(plan: Plan, playing: PlanPlayer[], formats: Format[][]): Plan {
   let mix = plan;
   formats.forEach((games, round) => {
-    for (const court of [0, 2]) {
-      const filled = fillCourt(mix, round, court, playing, games);
+    for (let firstPair = 0; firstPair < games.length; firstPair += 2) {
+      const filled = fillCourt(mix, round, firstPair, playing, games);
       if (filled) mix = filled;
     }
   });
@@ -22,9 +22,9 @@ function randomMix(plan: Plan, playing: PlanPlayer[], formats: Format[][]): Plan
 }
 
 /** Fills one court's two pairs, or returns null if there aren't enough players left for it. */
-function fillCourt(plan: Plan, round: number, court: number, playing: PlanPlayer[], games: Format[]): Plan | null {
+function fillCourt(plan: Plan, round: number, firstPair: number, playing: PlanPlayer[], games: Format[]): Plan | null {
   let next = plan;
-  for (const game of [court, court + 1]) {
+  for (const game of [firstPair, firstPair + 1]) {
     for (const spot of [0, 1]) {
       const pair = next.rounds[round][game];
       if (pair[spot]) continue;

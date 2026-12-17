@@ -85,11 +85,10 @@ async function extractWithAi(content: { text: string } | { image: string }, rost
     "This file records pickleball doubles practice games among teammates. Extract every game that has a final score. " +
     "Skip games without a score. When a name clearly refers to someone on this roster, use the roster spelling: " +
     roster.join(", ") +
-    // Our own printed planner sheet (lib/planner/pdf.ts), with the points written in by hand.
-    '\n\nThe file may be our planner sheet: boxes titled "ROUND 1" to "ROUND 8", each with two games. The "Court 1" row plays ' +
-    'the "vs" row right below it, and the "Court 2" row plays the "vs" row below that. The two names on a row are partners, ' +
-    "and the handwritten number at the end of the row is that pair's score. Read every round, left and right columns. " +
-    "Never guess a score: skip a game if either pair's points are blank or unreadable." +
+    // Our own printed practice sheet (lib/planner/pdf.ts), with the points written in by hand.
+    '\n\nThe file may be our practice sheet: "Round 1" to "Round 8", with one game per line for each court. A line reads: ' +
+    "court number, a pair, that pair's points in a box, \"vs\", the other pair's points in a box, the other pair. " +
+    "Never guess a score: skip a game if either box is blank or unreadable." +
     '\n\nAnswer with JSON only, shaped like {"games":[{"date":"YYYY-MM-DD" or null,"team_a":["",""],"team_b":["",""],"score_a":0,"score_b":0}]}.';
   const message: ChatMessage =
     "image" in content

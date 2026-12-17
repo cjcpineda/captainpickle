@@ -4,23 +4,17 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveNight } from "@/app/(app)/planner/actions.ts";
 import { mixPairs } from "@/lib/planner/mix.ts";
-import { assign, emptyPlan, setPlaying, type Plan, type PlanKind, type PlanPlayer } from "@/lib/planner/plan.ts";
+import { assign, clearPlan, matchFormats, setCourts, setPlaying, type Plan, type PlanPlayer } from "@/lib/planner/plan.ts";
 import type { PlanHeading } from "@/lib/planner/pdf.ts";
-import type { Format } from "@/lib/scouting.ts";
-import { ClearAll } from "./ClearAll.tsx";
+import { ConfirmButton } from "./ConfirmButton.tsx";
 import { GameCounts } from "./GameCounts.tsx";
 import { PlayerPicker } from "./PlayerPicker.tsx";
 import { RoundCard } from "./RoundCard.tsx";
 
-const KINDS: [PlanKind, string][] = [
-  ["practice", "Practice"],
-  ["match", "Match day"],
-];
-
-type Props = { night: string; heading: PlanHeading; roster: PlanPlayer[]; formats: Format[][]; saved: Plan };
+type Props = { night: string; heading: PlanHeading; roster: PlanPlayer[]; division: string | null; saved: Plan };
 
 /** Plans one date: who's playing, who pairs up each round, and how many games everyone gets. */
-export function Planner({ night, heading, roster, formats, saved }: Props) {
+export function Planner({ night, heading, roster, division, saved }: Props) {
   const [plan, setPlan] = useState(saved);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
@@ -53,7 +47,7 @@ export function Planner({ night, heading, roster, formats, saved }: Props) {
   const exportPdf = async () => {
     try {
       const { planPdf } = await import("@/lib/planner/pdf.ts");
-      download(await planPdf(heading, plan, formats), `lineup-${night}.pdf`);
+      download(await planPdf(heading, plan, formats), `${plan.kind}-${night}.pdf`);
     } catch (err) {
       console.error("PDF export failed:", err);
       setProblem("Couldn't make the PDF. Refresh the page and try again.");
@@ -62,36 +56,48 @@ export function Planner({ night, heading, roster, formats, saved }: Props) {
 
   const playing = roster.filter((p) => plan.playing.includes(p.name));
 
-  const picked = plan.rounds.flat(2).filter(Boolean).length;
+  const pairs = plan.rounds[0].length;
+  const formats = matchFormats(division, pairs);
+  const spots = plan.rounds.flat(2);
+  const picked = spots.filter(Boolean).length;
 
   return (
     <>
       <div className="planner-bar">
-        <div className="kind-switch" role="group" aria-label="Kind of night">
-          {KINDS.map(([kind, label]) => (
-            <button key={kind} aria-pressed={plan.kind === kind} onClick={() => update({ ...plan, kind })}>
-              {label}
-            </button>
-          ))}
-        </div>
         <span className={problem ? "error" : "sub"} role="status">
           {saving ? "Saving…" : (problem ?? "Changes save automatically")}
         </span>
         <div className="actions">
           {plan.kind === "practice" && (
-            <button
-              className="button secondary small"
-              disabled={playing.length < 4 || picked === plan.rounds.flat(2).length}
-              title="Fills the empty spots with partners who haven't played together yet"
-              onClick={() => update(mixPairs(plan, playing, formats))}
-            >
-              Mix pairs
-            </button>
+            <>
+              {pairs < 6 ? (
+                <button className="button secondary small" onClick={() => update(setCourts(plan, 3))}>
+                  Add court 3
+                </button>
+              ) : (
+                <ConfirmButton
+                  label="Remove court 3"
+                  question="Are you sure? This clears the pairs on court 3 in every round."
+                  confirm="Yes, remove it"
+                  onConfirm={() => update(setCourts(plan, 2))}
+                />
+              )}
+              <button
+                className="button secondary small"
+                disabled={playing.length < 4 || picked === spots.length}
+                title="Fills the empty spots with partners who haven't played together yet"
+                onClick={() => update(mixPairs(plan, playing, formats))}
+              >
+                Mix pairs
+              </button>
+            </>
           )}
-          <ClearAll
-            date={heading.date}
+          <ConfirmButton
+            label="Clear all"
+            question={`Are you sure? This clears every player and pair for ${heading.date}.`}
+            confirm="Yes, clear all"
             disabled={plan.playing.length === 0 && picked === 0}
-            onClear={() => update(emptyPlan(plan.kind))}
+            onConfirm={() => update(clearPlan(plan))}
           />
           <button className="button small" onClick={exportPdf}>
             Download PDF

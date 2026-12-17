@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mixPairs } from "./mix.ts";
-import { assign, canPlay, emptyPlan, gameCounts, matchFormats, overusedPairs, pairCounts, setPlaying, sittingOut } from "./plan.ts";
+import { assign, canPlay, emptyPlan, gameCounts, matchFormats, overusedPairs, pairCounts, setCourts, setPlaying, sittingOut } from "./plan.ts";
 
 const withPlayers = (...names: string[]) => names.reduce((plan, name) => setPlaying(plan, name, true), emptyPlan());
 
@@ -65,4 +65,16 @@ test("with fewer than eight players, mixing fills one court and leaves the other
   const names = ["A", "B", "C", "D", "E"];
   const mix = mixPairs(withPlayers(...names), names.map((name) => ({ name, gender: null })), matchFormats("4.0 Womens"));
   for (const games of mix.rounds) assert.equal(games.flat().filter(Boolean).length, 4);
+});
+
+test("a third court adds two pairs a round, and mixing uses it", () => {
+  const formats = matchFormats("4.0 Womens", 6);
+  for (const size of [12, 13, 14]) {
+    const names = Array.from({ length: size }, (_, i) => `P${i}`);
+    const start = setCourts(withPlayers(...names), 3);
+    const mix = mixPairs(start, names.map((name) => ({ name, gender: "F" as const })), formats);
+    for (const pairs of mix.rounds) assert.equal(new Set(pairs.flat().filter(Boolean)).size, 12);
+    assert.ok(Math.max(...pairCounts(mix).values()) === 1, `${size} players: repeated pair`);
+    assert.equal(setCourts(mix, 2).rounds[0].length, 4);
+  }
 });
