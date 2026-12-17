@@ -39,10 +39,12 @@
 			"bucket_name": "captainpickle-uploads"
 		}
 	],
-	// Pull the CPL schedule and results every 6 hours.
+	// Pull the CPL schedule and results Tuesday 9 PM (after away lineups are due) and Friday 9 AM (after match night).
+	// Cron times are UTC, so Tuesday night is Wednesday here. Both run an hour later during daylight saving.
 	"triggers": {
 		"crons": [
-			"0 */6 * * *"
+			"0 2 * * WED",
+			"0 14 * * FRI"
 		]
 	},
 	"observability": {

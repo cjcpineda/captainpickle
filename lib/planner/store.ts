@@ -3,26 +3,30 @@ import { z } from "zod";
 import { cplPlayerRecords } from "../cpl.ts";
 import { getMeta, setMeta } from "../db.ts";
 import { teamPlayers } from "../repo.ts";
-import { canPlay, emptyPlan, GAMES_PER_ROUND, matchFormats, ROUNDS, type Plan, type PlanPlayer } from "./plan.ts";
+import { canPlay, emptyPlan, matchFormats, ROUNDS, type Plan, type PlanKind, type PlanPlayer } from "./plan.ts";
 
 const Name = z.string().max(100);
 
 export const PlanDate = z.iso.date();
 
 export const PlanInput = z.object({
+  kind: z.enum(["practice", "match"]),
   playing: z.array(Name.min(1)).max(100),
-  rounds: z.array(z.array(z.tuple([Name, Name])).length(GAMES_PER_ROUND)).length(ROUNDS),
+  rounds: z.array(z.array(z.tuple([Name, Name])).min(4).max(6)).length(ROUNDS),
 });
 
-const key = (teamId: number, date: string) => `lineup_plan:${teamId}:${date}`;
+/** Practice and match day are separate plans, even on the same date. */
+const key = (teamId: number, date: string, kind: PlanKind) =>
+  `lineup_plan:${teamId}:${date}${kind === "practice" ? ":practice" : ""}`;
 
-export async function loadPlan(teamId: number, date: string): Promise<Plan> {
-  const saved = await getMeta(key(teamId, date));
-  return saved ? (JSON.parse(saved) as Plan) : emptyPlan();
+/** The saved plan, or an empty one of the given kind. */
+export async function loadPlan(teamId: number, date: string, kind: PlanKind): Promise<Plan> {
+  const saved = await getMeta(key(teamId, date, kind));
+  return { ...emptyPlan(), ...(saved && (JSON.parse(saved) as Plan)), kind };
 }
 
 export async function savePlan(teamId: number, date: string, plan: Plan) {
-  await setMeta(key(teamId, date), JSON.stringify(plan));
+  await setMeta(key(teamId, date, plan.kind), JSON.stringify(plan));
 }
 
 /**
