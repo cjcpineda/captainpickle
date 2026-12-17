@@ -11,7 +11,7 @@ import { RoundCard } from "./RoundCard.tsx";
 
 type Props = { night: string; heading: PlanHeading; roster: PlanPlayer[]; formats: Format[][]; saved: Plan };
 
-/** Plans one night: who's playing, who pairs up each round, and how many games everyone gets. */
+/** Plans one date: who's playing, who pairs up each round, and how many games everyone gets. */
 export function Planner({ night, heading, roster, formats, saved }: Props) {
   const [plan, setPlan] = useState(saved);
   const [problem, setProblem] = useState<string | null>(null);

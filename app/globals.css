@@ -464,19 +464,6 @@ select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 
 .night-form { display: flex; gap: 8px; align-items: center; }
 
-.nights { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 16px; padding-bottom: 4px; }
-.nights a {
-  font-size: 13px;
-  white-space: nowrap;
-  text-decoration: none;
-  color: var(--ink-soft);
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 6px 12px;
-}
-.nights a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: #fff; }
-
 .planner-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
 .planner-bar .error { margin: 0; }
 
