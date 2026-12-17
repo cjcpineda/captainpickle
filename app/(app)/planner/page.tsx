@@ -48,7 +48,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
       <Planner
         key={night}
         night={night}
-        title={`${captain.teamName} · ${title} · ${longDate(night)}`}
+        heading={{ team: captain.teamName, match: title, date: longDate(night) }}
         roster={roster}
         formats={matchFormats(captain.division)}
         saved={plan}
