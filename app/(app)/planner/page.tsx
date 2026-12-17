@@ -6,7 +6,7 @@ import { matchFormats } from "@/lib/planner/plan.ts";
 import { loadPlan, PlanDate, planRoster } from "@/lib/planner/store.ts";
 import { Planner } from "@/components/planner/Planner.tsx";
 
-/** Plans a practice: today's, unless the captain picks another date. */
+/** Plans one date: today, unless the captain picks another. */
 export default async function PlannerPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const [captain, { date }] = await Promise.all([requireCaptain(), searchParams]);
   const asked = PlanDate.safeParse(date);
@@ -19,11 +19,11 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
     <>
       <div className="page-head planner-head">
         <div>
-          <div className="kicker">{longDate(night)}</div>
-          <h1>Practice planner</h1>
+          <div className="kicker">Planner</div>
+          <h1>{longDate(night)}</h1>
         </div>
         <Form action="/planner" className="night-form">
-          <input key={night} type="date" name="date" defaultValue={night} aria-label="Practice date" required />
+          <input key={night} type="date" name="date" defaultValue={night} aria-label="Date to plan" required />
           <button className="button secondary small">Open</button>
         </Form>
       </div>

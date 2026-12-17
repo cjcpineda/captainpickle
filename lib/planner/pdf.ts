@@ -1,4 +1,4 @@
-/** Draws a plan as a one-page PDF to print or share: the eight rounds, then games per player. */
+/** Draws a plan as a one-page PDF to print or share: the eight rounds with room for points, then games per player. */
 import { PDFDocument, rgb, StandardFonts, type PDFFont } from "pdf-lib";
 import type { Format } from "../scouting.ts";
 import { FORMAT_LABEL, gameCounts, sittingOut, type Plan } from "./plan.ts";
@@ -11,6 +11,7 @@ const GAP = 18;
 const COLUMN = (PAGE.width - 2 * PAGE.margin - GAP) / 2;
 const ROUND_HEIGHT = 130;
 const ROW_HEIGHT = 20;
+const POINTS_WIDTH = 36;
 const COUNT_COLUMNS = 3;
 
 const INK = rgb(0.07, 0.09, 0.11);
@@ -23,7 +24,7 @@ type TextOptions = { size?: number; bold?: boolean; color?: typeof INK; maxWidth
 
 export async function planPdf(heading: PlanHeading, plan: Plan, formats: Format[][]): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
-  doc.setTitle(`Practice - ${heading.date}`);
+  doc.setTitle(heading.date);
   const page = doc.addPage([PAGE.width, PAGE.height]);
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -48,18 +49,21 @@ export async function planPdf(heading: PlanHeading, plan: Plan, formats: Format[
     const label = oneFormat ? FORMAT_LABEL[formats[round][0]] : "Gendered";
     bar(x, top, COLUMN, 18, INK);
     text(`ROUND ${round + 1}`, x + 8, top + 13, { bold: true, color: WHITE });
-    text(label, x + COLUMN - 52, top + 13, { size: 9, color: WHITE });
+    text(label, x + 66, top + 13, { size: 9, color: WHITE });
+    text("Points", x + COLUMN - POINTS_WIDTH + 4, top + 13, { size: 9, color: WHITE });
 
     const nameLeft = x + (oneFormat ? 20 : 54);
-    const nameWidth = (x + COLUMN - nameLeft - 10) / 2;
+    const pointsLeft = x + COLUMN - POINTS_WIDTH;
+    const nameWidth = (pointsLeft - nameLeft - 20) / 2;
     plan.rounds[round].forEach((pair, game) => {
       const y = top + 34 + game * ROW_HEIGHT;
       text(oneFormat ? `${game + 1}` : FORMAT_LABEL[formats[round][game]], x + 4, y, { size: 9, color: GRAY });
       pair.forEach((name, spot) => {
         const left = nameLeft + spot * (nameWidth + 10);
-        if (name) text(name, left, y, { size: 11, bold: true, maxWidth: nameWidth });
+        if (name) text(name, left, y, { maxWidth: nameWidth });
         line(left, y + 4, nameWidth); // an empty spot stays as a line to write on
       });
+      line(pointsLeft, y + 4, POINTS_WIDTH);
     });
 
     // Only a finished round can say who's resting.
@@ -85,8 +89,8 @@ export async function planPdf(heading: PlanHeading, plan: Plan, formats: Format[
   };
 
   bar(0, 0, PAGE.width, 6, RED);
-  text("Practice", PAGE.margin, 44, { size: 22, bold: true });
-  text(`${heading.date}  ·  ${heading.team}`, PAGE.margin, 62, { size: 11, color: GRAY });
+  text(heading.date, PAGE.margin, 44, { size: 22, bold: true });
+  text(heading.team, PAGE.margin, 62, { size: 11, color: GRAY });
 
   const roundsTop = 78;
   plan.rounds.forEach((_, round) => {

@@ -11,7 +11,7 @@ import { RoundCard } from "./RoundCard.tsx";
 
 type Props = { night: string; heading: PlanHeading; roster: PlanPlayer[]; formats: Format[][]; saved: Plan };
 
-/** Plans one practice: who's playing, who pairs up each round, and how many games everyone gets. */
+/** Plans one date: who's playing, who pairs up each round, and how many games everyone gets. */
 export function Planner({ night, heading, roster, formats, saved }: Props) {
   const [plan, setPlan] = useState(saved);
   const [problem, setProblem] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export function Planner({ night, heading, roster, formats, saved }: Props) {
   const exportPdf = async () => {
     try {
       const { planPdf } = await import("@/lib/planner/pdf.ts");
-      download(await planPdf(heading, plan, formats), `practice-${night}.pdf`);
+      download(await planPdf(heading, plan, formats), `lineup-${night}.pdf`);
     } catch (err) {
       console.error("PDF export failed:", err);
       setProblem("Couldn't make the PDF. Refresh the page and try again.");
