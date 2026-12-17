@@ -3,22 +3,24 @@ import { z } from "zod";
 import { cplPlayerRecords } from "../cpl.ts";
 import { getMeta, setMeta } from "../db.ts";
 import { teamPlayers } from "../repo.ts";
-import { canPlay, emptyPlan, GAMES_PER_ROUND, matchFormats, ROUNDS, type Plan, type PlanPlayer } from "./plan.ts";
+import { canPlay, emptyPlan, GAMES_PER_ROUND, matchFormats, ROUNDS, type Plan, type PlanKind, type PlanPlayer } from "./plan.ts";
 
 const Name = z.string().max(100);
 
 export const PlanDate = z.iso.date();
 
 export const PlanInput = z.object({
+  kind: z.enum(["practice", "match"]),
   playing: z.array(Name.min(1)).max(100),
   rounds: z.array(z.array(z.tuple([Name, Name])).length(GAMES_PER_ROUND)).length(ROUNDS),
 });
 
 const key = (teamId: number, date: string) => `lineup_plan:${teamId}:${date}`;
 
-export async function loadPlan(teamId: number, date: string): Promise<Plan> {
+/** The saved plan, or an empty one of the given kind. */
+export async function loadPlan(teamId: number, date: string, kind: PlanKind): Promise<Plan> {
   const saved = await getMeta(key(teamId, date));
-  return saved ? (JSON.parse(saved) as Plan) : emptyPlan();
+  return { ...emptyPlan(kind), ...(saved && (JSON.parse(saved) as Plan)) };
 }
 
 export async function savePlan(teamId: number, date: string, plan: Plan) {

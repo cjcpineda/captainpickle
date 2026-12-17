@@ -1,6 +1,6 @@
 /**
  * Pulls schedules and match history from Cross Club Pickleball into the local D1 database.
- * On Cloudflare this runs on its own every six hours (the cron trigger in wrangler.jsonc).
+ * On Cloudflare this runs on its own every Tuesday night and Friday morning (the cron trigger in wrangler.jsonc).
  *   npm run sync
  */
 import { getPlatformProxy } from "wrangler";

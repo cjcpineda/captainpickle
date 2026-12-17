@@ -11,7 +11,7 @@ const GAP = 18;
 const COLUMN = (PAGE.width - 2 * PAGE.margin - GAP) / 2;
 const ROUND_HEIGHT = 130;
 const ROW_HEIGHT = 20;
-const POINTS_WIDTH = 36;
+const POINTS_WIDTH = 30;
 const COUNT_COLUMNS = 3;
 
 const INK = rgb(0.07, 0.09, 0.11);
@@ -50,20 +50,28 @@ export async function planPdf(heading: PlanHeading, plan: Plan, formats: Format[
     bar(x, top, COLUMN, 18, INK);
     text(`ROUND ${round + 1}`, x + 8, top + 13, { bold: true, color: WHITE });
     text(label, x + 66, top + 13, { size: 9, color: WHITE });
-    text("Points", x + COLUMN - POINTS_WIDTH + 4, top + 13, { size: 9, color: WHITE });
 
-    const nameLeft = x + (oneFormat ? 20 : 54);
-    const pointsLeft = x + COLUMN - POINTS_WIDTH;
-    const nameWidth = (pointsLeft - nameLeft - 20) / 2;
+    // In practice both pairs are ours, so each has its own points. On match day a game has ours and theirs.
+    const practice = plan.kind === "practice";
+    const points = practice ? ["Points"] : ["Us", "Them"];
+    const pointsLeft = (i: number) => x + COLUMN - (points.length - i) * (POINTS_WIDTH + 4) + 4;
+    points.forEach((title, i) => text(title, pointsLeft(i) + 1, top + 13, { size: 9, color: WHITE }));
+
+    const rowLabel = (game: number) => {
+      if (practice) return game % 2 === 0 ? `Court ${game / 2 + 1}` : "vs";
+      return oneFormat ? `${game + 1}` : FORMAT_LABEL[formats[round][game]];
+    };
+    const nameLeft = x + (practice ? 46 : oneFormat ? 20 : 48);
+    const nameWidth = (pointsLeft(0) - nameLeft - 16) / 2;
     plan.rounds[round].forEach((pair, game) => {
       const y = top + 34 + game * ROW_HEIGHT;
-      text(oneFormat ? `${game + 1}` : FORMAT_LABEL[formats[round][game]], x + 4, y, { size: 9, color: GRAY });
+      text(rowLabel(game), x + 4, y, { size: 9, color: GRAY });
       pair.forEach((name, spot) => {
-        const left = nameLeft + spot * (nameWidth + 10);
+        const left = nameLeft + spot * (nameWidth + 8);
         if (name) text(name, left, y, { maxWidth: nameWidth });
         line(left, y + 4, nameWidth); // an empty spot stays as a line to write on
       });
-      line(pointsLeft, y + 4, POINTS_WIDTH);
+      points.forEach((_, i) => line(pointsLeft(i), y + 4, POINTS_WIDTH));
     });
 
     // Only a finished round can say who's resting.

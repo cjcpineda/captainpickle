@@ -15,7 +15,7 @@ export function GameCounts({ plan, formats }: { plan: Plan; formats: Format[][] 
       </div>
       {overused.length > 0 && (
         <p className="pair-warning">
-          More than {MAX_GAMES_TOGETHER} games together: {overused.join("; ")}
+          Together more than {MAX_GAMES_TOGETHER[plan.kind] === 1 ? "once" : "twice"}: {overused.join("; ")}
         </p>
       )}
       {counts.length === 0 ? (

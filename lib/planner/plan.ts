@@ -4,7 +4,12 @@ import type { Format } from "../scouting.ts";
 
 export const ROUNDS = 8;
 export const GAMES_PER_ROUND = 4;
-export const MAX_GAMES_TOGETHER = 2;
+
+/** Practice: our pairs play each other (1 v 2, 3 v 4). Match day: each pair plays an opponent. */
+export type PlanKind = "practice" | "match";
+
+/** How often a pair can play together before we point it out. Practice is for trying new partners. */
+export const MAX_GAMES_TOGETHER: Record<PlanKind, number> = { practice: 1, match: 2 };
 
 export const FORMAT_LABEL: Record<Format, string> = { mixed: "Mixed", womens: "Women's", mens: "Men's" };
 
@@ -13,7 +18,7 @@ export type PlanPlayer = { name: string; gender: Gender | null };
 /** Two player names; "" is a spot that isn't filled yet. */
 export type Pair = [string, string];
 
-export type Plan = { playing: string[]; rounds: Pair[][] };
+export type Plan = { kind: PlanKind; playing: string[]; rounds: Pair[][] };
 
 export type PlayerCount = {
   name: string;
@@ -23,7 +28,8 @@ export type PlayerCount = {
   sitsOut: number[]; // round numbers, counting only rounds that are fully planned
 };
 
-export const emptyPlan = (): Plan => ({
+export const emptyPlan = (kind: PlanKind = "practice"): Plan => ({
+  kind,
   playing: [],
   rounds: Array.from({ length: ROUNDS }, () => Array.from({ length: GAMES_PER_ROUND }, (): Pair => ["", ""])),
 });
@@ -57,6 +63,7 @@ export function assign(plan: Plan, round: number, game: number, spot: number, na
 export function setPlaying(plan: Plan, name: string, playing: boolean): Plan {
   if (playing) return { ...plan, playing: [...plan.playing.filter((n) => n !== name), name] };
   return {
+    ...plan,
     playing: plan.playing.filter((n) => n !== name),
     rounds: plan.rounds.map((games) => games.map((pair) => pair.map((n) => (n === name ? "" : n)) as Pair)),
   };
@@ -81,9 +88,17 @@ export function gameCounts(plan: Plan, formats: Format[][]): PlayerCount[] {
     .sort((a, b) => b.games - a.games || a.name.localeCompare(b.name));
 }
 
-/** Pairs planned together more often than MAX_GAMES_TOGETHER, as "A & B". */
+/** How many games each pair plays together, keyed by "A & B". */
+export function pairCounts(plan: Plan): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const pair of plan.rounds.flat()) {
+    const key = [...pair].sort().join(" & ");
+    if (pair.every(Boolean)) counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/** Pairs planned together more often than this kind of night allows. */
 export function overusedPairs(plan: Plan): string[] {
-  const pairs = plan.rounds.flat().filter((pair) => pair.every(Boolean));
-  const byPair = Map.groupBy(pairs, (pair) => [...pair].sort().join(" & "));
-  return [...byPair].filter(([, games]) => games.length > MAX_GAMES_TOGETHER).map(([pair]) => pair);
+  return [...pairCounts(plan)].filter(([, games]) => games > MAX_GAMES_TOGETHER[plan.kind]).map(([pair]) => pair);
 }

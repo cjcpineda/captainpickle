@@ -15,6 +15,11 @@ export function RoundCard({ round, formats, plan, playing, onAssign }: Props) {
   const resting = sittingOut(plan, round);
   // When every game is the same format, the heading says it once and leaves the names more room.
   const oneFormat = new Set(formats).size === 1;
+  // Practice shows which pairs face each other: "Court 1" vs the pair below it.
+  const tag = (game: number) => {
+    if (plan.kind === "practice") return game % 2 === 0 ? `Court ${game / 2 + 1}` : "vs";
+    return oneFormat ? null : FORMAT_LABEL[formats[game]];
+  };
   const gameOf = (name: string) => games.findIndex((pair) => pair.includes(name));
 
   return (
@@ -23,16 +28,16 @@ export function RoundCard({ round, formats, plan, playing, onAssign }: Props) {
         <h2>Round {round + 1}</h2>
         <span className="sub">{oneFormat ? FORMAT_LABEL[formats[0]] : "Gendered"}</span>
       </div>
-      <ol className={`round-games ${oneFormat ? "" : "with-tags"}`}>
+      <ol className={`round-games ${tag(0) ? "with-tags" : ""} ${plan.kind}`}>
         {games.map((pair, game) => (
           <li key={game}>
-            {!oneFormat && <span className="tag">{FORMAT_LABEL[formats[game]]}</span>}
+            {tag(game) && <span className="tag">{tag(game)}</span>}
             {pair.map((picked, spot) => (
               <select
                 key={spot}
                 value={picked}
                 onChange={(e) => onAssign(game, spot, e.target.value)}
-                aria-label={`Round ${round + 1}, game ${game + 1}, player ${spot + 1}`}
+                aria-label={`Round ${round + 1}, pair ${game + 1}, player ${spot + 1}`}
               >
                 <option value="">Pick player</option>
                 {playing
@@ -41,7 +46,7 @@ export function RoundCard({ round, formats, plan, playing, onAssign }: Props) {
                     <option key={name} value={name}>
                       {name}
                       {/* Picking someone already in this round moves them here. */}
-                      {name !== picked && gameOf(name) >= 0 && ` (in game ${gameOf(name) + 1})`}
+                      {name !== picked && gameOf(name) >= 0 && ` (in pair ${gameOf(name) + 1})`}
                     </option>
                   ))}
               </select>
