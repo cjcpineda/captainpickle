@@ -3,7 +3,7 @@ import { PDFDocument, rgb, StandardFonts, type PDFFont } from "pdf-lib";
 import type { Format } from "../scouting.ts";
 import { FORMAT_LABEL, gameCounts, sittingOut, type Plan } from "./plan.ts";
 
-export type PlanHeading = { team: string; match: string; date: string };
+export type PlanHeading = { team: string; date: string };
 
 // Sizes are in points: 72 to an inch, on US Letter paper.
 const PAGE = { width: 612, height: 792, margin: 36 };
@@ -23,7 +23,7 @@ type TextOptions = { size?: number; bold?: boolean; color?: typeof INK; maxWidth
 
 export async function planPdf(heading: PlanHeading, plan: Plan, formats: Format[][]): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
-  doc.setTitle(`${heading.match} - ${heading.date}`);
+  doc.setTitle(`Practice - ${heading.date}`);
   const page = doc.addPage([PAGE.width, PAGE.height]);
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -85,7 +85,7 @@ export async function planPdf(heading: PlanHeading, plan: Plan, formats: Format[
   };
 
   bar(0, 0, PAGE.width, 6, RED);
-  text(heading.match, PAGE.margin, 44, { size: 22, bold: true, maxWidth: PAGE.width - 2 * PAGE.margin });
+  text("Practice", PAGE.margin, 44, { size: 22, bold: true });
   text(`${heading.date}  ·  ${heading.team}`, PAGE.margin, 62, { size: 11, color: GRAY });
 
   const roundsTop = 78;
